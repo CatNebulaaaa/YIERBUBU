@@ -1,4 +1,4 @@
-import { aKey, drawKeyboard, keyboardCenterX, keyPoint, type Facing, type KeyPlacement } from './keyboard';
+import { drawKeyboard, keyboardCenterX, keyPoint, leftPawRestKey, type Facing, type KeyPlacement } from './keyboard';
 import { drawMouse, mouseHome, type MousePosition } from './mouse';
 import { drawSwivelChair, type ChairMotion } from './swivelChair';
 import { drawChairFeet, drawChairHands, drawChairTorso, seatedWeight } from './chairLimbs';
@@ -485,7 +485,7 @@ function drawTorso(
 
 const palmRadius = 11.5;
 const crossover = 0.5;
-const aRestPoint = sceneToBear.transformPoint(keyPoint(aKey, 0));
+const leftPawRestPoint = sceneToBear.transformPoint(keyPoint(leftPawRestKey, 0));
 
 function poseLongReach(pose: PawPose, keyY: number, bothExtended: number): PawPose {
   // 够到前排时，胸侧和肩线一起向键面靠近，手臂只用一条连续的轮廓。
@@ -583,11 +583,11 @@ function posePaw(motion: PawMotion | null, reach: number, mirrored: boolean, bot
   const mouseReach = mouseGrip * reach;
   const lift = Math.sin(Math.PI * reach);
   const lowered = Math.max(0, 1 - reach / crossover) ** 2;
-  const reference = pressDepth === 0 ? aRestPoint : sceneToBear.transformPoint(keyPoint(aKey, pressDepth));
-  const key = motion ? toBear.transformPoint(motion.aim) : aRestPoint;
+  const reference = pressDepth === 0 ? leftPawRestPoint : sceneToBear.transformPoint(keyPoint(leftPawRestKey, pressDepth));
+  const key = motion ? toBear.transformPoint(motion.aim) : leftPawRestPoint;
   const x = mirrored ? 240 - key.x : key.x;
   const dx = x - reference.x;
-  // 保留 A 键的原姿势，并在相邻键之间平滑过渡到随肩至掌方向变化的轮廓。
+  // 保留靠近左爪参考点的姿势，伸向别的键时逐渐过渡到随肩至掌方向变化的轮廓。
   const weight = (mirrored ? 1 : clamp(Math.hypot(dx, key.y - reference.y) / 11, 0, 1)) * clamp(reach / 0.42, 0, 1);
   const oldAcross = clamp(dx, -42, 55) * reach;
   const oldAngle = clamp(0.3 - dx * 0.028, -0.95, 1.02);

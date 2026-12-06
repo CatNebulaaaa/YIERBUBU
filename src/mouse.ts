@@ -6,6 +6,7 @@ export interface MousePosition {
 export const mouseHome: Readonly<MousePosition> = { x: 86, y: 395 };
 
 const ink = '#58342c';
+const mouseAngle = -2 * Math.PI / 3;
 const body = new Path2D(`
   M 0 -30 C -15 -30 -20 -20 -20 -6
   L -20 9 C -20 23 -12 30 0 30
@@ -21,17 +22,19 @@ export function mouseGripPoint({ x, y }: MousePosition): MousePosition {
 export function drawMouse(ctx: CanvasRenderingContext2D, position: MousePosition, pink: boolean): void {
   ctx.save();
   ctx.translate(position.x, position.y);
-  ctx.rotate(0.12);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = ink;
   ctx.lineWidth = 2.8;
 
+  ctx.save();
   ctx.translate(0, 3);
+  ctx.rotate(mouseAngle);
   ctx.fillStyle = pink ? '#dc8ea4' : '#a5c9c8';
   ctx.fill(body);
   ctx.stroke(body);
-  ctx.translate(0, -3);
+  ctx.restore();
+  ctx.rotate(mouseAngle);
   ctx.fillStyle = pink ? '#ffc6d5' : '#cde5e3';
   ctx.fill(body);
   ctx.stroke(body);

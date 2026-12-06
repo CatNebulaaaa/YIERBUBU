@@ -99,17 +99,19 @@ const positions: KeyPlacement[] = rows.flatMap((row, rowIndex) => {
   return row.map(({ units = 1, ...key }, column) => {
     const cellWidth = units * unitWidth;
     const keyCenter = (startX - padding + cellWidth / 2) / unitWidth;
+    const width = cellWidth - 3;
+    // 小熊从画面后方使用键盘，键位在键盘平面内转半圈。
     const placement: KeyPlacement = {
-      ...key, x: startX, y: padding + rowIndex * rowPitch, width: cellWidth - 3,
-      hand: column < leftHandKeysPerRow[rowIndex] ? 'left' : 'right',
-      facing: keyCenter < 5 ? 'left' : keyCenter < 10 ? 'center' : 'right',
+      ...key, x: deckWidth - startX - width, y: deckHeight - padding - rowIndex * rowPitch - keyHeight, width,
+      hand: column < leftHandKeysPerRow[rowIndex] ? 'right' : 'left',
+      facing: keyCenter < 5 ? 'right' : keyCenter < 10 ? 'center' : 'left',
     };
     startX += cellWidth;
     return placement;
   });
-});
+}).reverse();
 const keysByCode = new Map(positions.map(key => [key.code, key]));
-export const aKey = keysByCode.get('KeyA')!;
+export const leftPawRestKey = keysByCode.get('Quote')!;
 keysByCode.set('ControlRight', keysByCode.get('ControlLeft')!);
 keysByCode.set('MetaRight', keysByCode.get('MetaLeft')!);
 keysByCode.set('NumpadEnter', keysByCode.get('Enter')!);
@@ -125,9 +127,9 @@ export function keyAtPoint(x: number, y: number): KeyPlacement | undefined {
 }
 
 export function keyPoint(key: KeyPlacement, pressDepth: number): DOMPoint {
-  // 掌端碰键的上半部。长空格键靠左按，深度和键帽使用同一套投影。
+  // 掌端碰键的上半部。空格键的落点靠近负责按键的画面右爪。
   return projection.transformPoint({
-    x: key.x + key.width * (key.code === 'Space' ? 0.31 : 0.5),
+    x: key.x + key.width * (key.code === 'Space' ? 0.69 : 0.5),
     y: key.y + keyHeight * 0.3 + capDepth * pressDepth,
   });
 }
@@ -153,9 +155,13 @@ function drawKeycap(
   roundedBox(ctx, key.x, key.y + capDepth, key.width, keyHeight, 5, palette.side, 1.5);
   const fill = palette[key.fill ?? 'base'];
   roundedBox(ctx, key.x, key.y + pressed, key.width, keyHeight, 5, pressed > 0 ? fill.pressed : fill.released, 1.7);
+  ctx.save();
+  ctx.translate(key.x + key.width / 2, key.y + pressed + keyHeight / 2 + 0.5);
+  ctx.rotate(Math.PI);
   ctx.fillStyle = palette.ink;
   ctx.font = `700 ${key.label.length > 1 ? 9 : 12}px system-ui, sans-serif`;
-  ctx.fillText(key.label, key.x + key.width / 2, key.y + pressed + keyHeight / 2 + 0.5);
+  ctx.fillText(key.label, 0, 0);
+  ctx.restore();
 }
 
 export function createKeycapProjection(key: KeyPlacement, character: keyof typeof palettes) {
